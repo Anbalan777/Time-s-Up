@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>widget</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#15181c;user-select:none}
+  /* inset keeps the window edges free so Windows can resize; the inner area drags the window */
+  #drag{position:absolute;inset:5px;-webkit-app-region:drag;display:flex;align-items:center;justify-content:center;
+        font-family:"Segoe UI",system-ui,sans-serif}
+  #clock{white-space:nowrap;font-weight:600;color:#f1efe9;font-variant-numeric:tabular-nums;
+         letter-spacing:.02em;line-height:1;transition:opacity .3s,color .3s}
+  #clock.idle{opacity:.45}
+  #clock.done{color:#5fd08e}
+</style></head><body><div id="drag"><div id="clock">00:00:00</div></div>
+<script>
+  const clock=document.getElementById("clock");
+  let S=null,off=0;
+  const pad=n=>String(n).padStart(2,"0");
+  function fmt(ms){const t=Math.max(0,Math.ceil(ms/1000));
+    return pad(Math.floor(t/3600))+":"+pad(Math.floor(t%3600/60))+":"+pad(t%60)}
+  // scale the text so it always fills the widget, whatever size it is resized to
+  function fit(){
+    clock.style.fontSize="100px";
+    const w=clock.scrollWidth||1,h=clock.scrollHeight||1;
+    const size=Math.min(100*(innerWidth-14)/w,100*(innerHeight-14)/h);
+    clock.style.fontSize=Math.max(8,size)+"px";
+  }
+  let last="";
+  function paint(){
+    const has=S&&S.hasTimer,left=has?S.endAt-(Date.now()+off):0;
+    const text=fmt(left);
+    if(text!==last){const lenChanged=text.length!==last.length;last=text;clock.textContent=text;if(lenChanged)fit()}
+    clock.className=!has?"idle":left<=0?"done":"";
+  }
+  async function sync(){try{S=await(await fetch("/api/timer")).json();off=S.now-Date.now()}catch(e){}}
+  addEventListener("resize",fit);
+  fit();paint();sync();setInterval(paint,250);setInterval(sync,3000);
+</script></body></html>
